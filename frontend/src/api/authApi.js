@@ -5,8 +5,5 @@ export const authApi = {
   login: (credentials) => apiClient.post('/api/auth/login', credentials),
   logout: () => apiClient.post('/api/auth/logout'),
   getCurrentUser: () => apiClient.get('/api/auth/me'),
-  updateProfilePicture: (formData) =>
-    apiClient.patch('/api/auth/profile-picture', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    }),
+  updateProfilePicture: (formData) => apiClient.patch('/api/auth/profile-picture', formData),
 };

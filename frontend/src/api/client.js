@@ -1,11 +1,9 @@
 import axios from 'axios';
+import { getApiBaseUrl } from '../utils/helpers';
 
 const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000',
+  baseURL: getApiBaseUrl(),
   withCredentials: true,
-  headers: {
-    'Content-Type': 'application/json',
-  },
 });
 
 apiClient.interceptors.response.use(

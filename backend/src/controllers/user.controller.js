@@ -111,10 +111,12 @@ async function handleUserLogin(req, res) {
       },
     );
 
+    const secureCookie = req.secure || process.env.NODE_ENV === "production";
     res.cookie("token", token, {
       httpOnly: true,
-      secure: true,
-      sameSite: "none",
+      secure: secureCookie,
+      sameSite: "lax",
+      path: "/",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
@@ -141,7 +143,13 @@ async function handleUserLogin(req, res) {
 
 async function handleUserLogout(req, res) {
   try {
-    res.clearCookie("token");
+    const secureCookie = req.secure || process.env.NODE_ENV === "production";
+    res.clearCookie("token", {
+      httpOnly: true,
+      secure: secureCookie,
+      sameSite: "lax",
+      path: "/",
+    });
     return res.status(200).json({
       success: true,
       message: "Logout successful",

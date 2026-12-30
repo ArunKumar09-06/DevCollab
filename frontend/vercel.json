@@ -1,6 +1,18 @@
 {
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "https://devcollab-backend-xl43.onrender.com/api/:path*"
+    },
+    {
+      "source": "/uploads/:path*",
+      "destination": "https://devcollab-backend-xl43.onrender.com/uploads/:path*"
+    },
+    {
+      "source": "/default/:path*",
+      "destination": "https://devcollab-backend-xl43.onrender.com/default/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

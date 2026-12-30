@@ -488,6 +488,7 @@ The frontend is a React 18 SPA bundled with Vite, styled with centralized CSS de
 PORT=5000
 MONGO_URL=mongodb+srv://<username>:<url-encoded-password>@<cluster>.mongodb.net/<dbname>?retryWrites=true&w=majority
 JWT_SECRET=your_strong_secret_key
+FRONTEND_URL=http://localhost:5173
 ```
 
 > **Important:** Remove the `<` and `>` placeholder brackets. If your MongoDB password contains special characters (`@`, `#`, `%`, `:`, `/`, `?`, `&`), URL-encode them first (for example `@` → `%40`). Note that `nodemon` does not watch `.env` files, so restart the server after editing `.env`.
@@ -523,5 +524,21 @@ npm run build
 | Service | Configuration |
 | --- | --- |
 | **MongoDB Atlas** | Create database user with read/write permissions, whitelist Render outbound IPs (or `0.0.0.0/0` for dynamic IPs), copy connection string with URL-encoded password. |
-| **Render (Backend)** | Root directory: `backend` · Build: `npm install` · Start: `npm start` · Env vars: `MONGO_URL`, `JWT_SECRET`, `PORT` · Add your deployed Vercel origin to the CORS `origin` allowlist in `backend/src/app.js` with `credentials: true`. |
-| **Vercel (Frontend)** | Root directory: `frontend` · Build: `npm run build` · Output: `dist` · Env var: `VITE_API_URL=https://<your-render-service>.onrender.com` · SPA routing is already configured via `frontend/vercel.json`. |
+| **Render (Backend)** | Root directory: `backend` · Build: `npm install` · Start: `npm start` · Required env vars: `MONGO_URL`, `JWT_SECRET`, and `FRONTEND_URL=https://asset-sense-nine.vercel.app`. Render supplies `PORT`; the server also defaults to `5000` for local use. |
+| **Vercel (Frontend)** | Root directory: `frontend` · Build: `npm run build` · Output: `dist` · No environment variable is required. Leave `VITE_API_URL` unset to use the same-origin proxy to Render; only use it locally to point at `http://localhost:5000`. |
+
+`backend/.env.example` and `frontend/.env.example` contain safe local placeholders.
+Secrets belong only in Render's environment settings, never in `VITE_*` variables.
+The Vercel rewrites forward `/api`, `/uploads`, and `/default`, with remaining
+routes served by the React SPA fallback.
+
+### Production limitations and security notes
+
+- Public registration currently accepts `role: "admin"` from the request body.
+  Anyone can self-register as an admin. Restrict admin creation before opening
+  registration publicly; this behavior is intentionally unchanged here.
+- Uploaded profile pictures are stored on Render's local filesystem. Render
+  instances may restart or redeploy with an empty/replaced filesystem, so uploads
+  are not durable and may disappear. Use persistent object storage for production
+  uploads.
+- Render's free web services may sleep while idle, making the first request slow.

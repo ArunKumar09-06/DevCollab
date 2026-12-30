@@ -84,7 +84,10 @@ Create a `.env` file in `frontend/`:
 VITE_API_URL=http://localhost:5000
 ```
 
-For production on Vercel, set `VITE_API_URL` to your Render backend URL.
+`VITE_API_URL` is optional. Leave it unset on Vercel: production defaults to the
+current frontend origin and `vercel.json` proxies `/api`, `/uploads`, and
+`/default` to the Render service. Do not set it to the Render URL in production
+unless intentionally bypassing the same-origin proxy.
 
 ## Scripts
 
@@ -100,6 +103,8 @@ npm run preview
 ```
 
 ## Deployment
-- **Frontend:** Vercel (`vercel.json` handles React Router SPA rewrites)
-- **Backend:** Render (ensure CORS allows your Vercel origin with `credentials: true`)
+- **Frontend:** Vercel (`vercel.json` proxies backend API and assets, then falls
+  back to `index.html` for React Router routes)
+- **Backend:** Render (set `FRONTEND_URL` to the Vercel origin and enable
+  credentialed CORS)
 - **Database:** MongoDB Atlas
