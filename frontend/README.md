@@ -84,10 +84,9 @@ Create a `.env` file in `frontend/`:
 VITE_API_URL=http://localhost:5000
 ```
 
-`VITE_API_URL` is optional. Leave it unset on Vercel: production defaults to the
-current frontend origin and `vercel.json` proxies `/api`, `/uploads`, and
-`/default` to the Render service. Do not set it to the Render URL in production
-unless intentionally bypassing the same-origin proxy.
+`VITE_API_URL` is a local-development override only. Production always uses the
+current frontend origin, even if this variable is configured in Vercel;
+`vercel.json` proxies `/api`, `/uploads`, and `/default` to Render.
 
 ## Scripts
 

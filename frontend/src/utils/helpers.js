@@ -1,15 +1,7 @@
 export function getApiBaseUrl() {
-  const configuredBase = import.meta.env.VITE_API_URL;
-  let base;
-  if (import.meta.env.PROD) {
-    const configuredHostname = configuredBase
-      ? new URL(configuredBase, window.location.origin).hostname
-      : '';
-    const isLocalhost = ['localhost', '127.0.0.1', '::1'].includes(configuredHostname);
-    base = configuredBase && !isLocalhost ? configuredBase : window.location.origin;
-  } else {
-    base = configuredBase || 'http://localhost:5000';
-  }
+  const base = import.meta.env.PROD
+    ? window.location.origin
+    : import.meta.env.VITE_API_URL || 'http://localhost:5000';
   return base.replace(/\/+$/, '').replace(/\/api$/i, '');
 }
 
