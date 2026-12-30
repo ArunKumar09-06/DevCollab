@@ -1,80 +1,105 @@
-# AssetSense — Product & Project Management System (Frontend)
+# DevCollab — Frontend
 
-AssetSense is a clean, modern, professional frontend built for the Product and Project Management System backend.
+**Collaborate better. Deliver together.**
+
+DevCollab is a modern, enterprise-ready SaaS frontend for managing organizations, teams, projects, and tasks. It connects directly to the Express.js and MongoDB backend via credential-enabled Axios requests.
 
 ## Tech Stack
-- **Framework:** React 18 (Vite)
+- **Framework:** React 18 (Vite 6)
 - **Routing:** React Router v6
-- **HTTP Client:** Axios (with credentials and HTTP-only cookie support)
+- **HTTP Client:** Axios (`withCredentials: true`, HTTP-only JWT cookie sessions)
 - **Icons:** Lucide React
-- **Design System:** Tailored SaaS CSS design tokens (typography, surfaces, cards, tables, badges, modals)
+- **Typography:** Inter & JetBrains Mono
+- **Design System:** Centralized CSS custom properties and reusable UI primitives
 
 ## Architecture Overview
 
 ```text
 frontend/
 ├── public/
+│   └── favicon.svg                # Original DevCollab brand mark
 ├── src/
 │   ├── api/
-│   │   ├── client.js          # Centralized Axios client with withCredentials
-│   │   ├── authApi.js         # Authentication and user endpoints
-│   │   ├── projectApi.js      # Project CRUD and team attachments
-│   │   ├── teamApi.js         # Team and team-member endpoints
-│   │   ├── taskApi.js         # Task CRUD, assignments, and status updates
-│   │   ├── orgApi.js          # Organization management and member roster
-│   │   └── index.js           # Unified barrel export
+│   │   ├── client.js              # Centralized Axios client using VITE_API_URL
+│   │   ├── authApi.js             # Auth & profile picture endpoints
+│   │   ├── orgApi.js              # Organization, invite code & leave requests
+│   │   ├── projectApi.js          # Projects & team attachments
+│   │   ├── teamApi.js             # Teams & team member roster
+│   │   ├── taskApi.js             # Tasks CRUD, assignment & status updates
+│   │   └── index.js               # Barrel export
 │   │
 │   ├── components/
-│   │   ├── Avatar.jsx         # User avatar with initial fallbacks
-│   │   ├── ConfirmDialog.jsx  # Reusable confirmation dialogs
-│   │   ├── EmptyState.jsx     # Zero-data and empty search states
-│   │   ├── Footer.jsx         # Landing page footer
-│   │   ├── Layout.jsx         # Protected workspace shell with sidebar
-│   │   ├── LoadingSpinner.jsx # Loading indicator
-│   │   ├── Modal.jsx          # Accessible modal dialog
-│   │   ├── Navbar.jsx         # Landing page responsive navigation
-│   │   └── Sidebar.jsx        # Workspace navigation with active states
+│   │   ├── Avatar.jsx             # User avatar with initials fallback
+│   │   ├── BrandLogo.jsx          # DevCollab logo mark & wordmark
+│   │   ├── ConfirmDialog.jsx      # Confirmation modal dialog
+│   │   ├── DropdownMenu.jsx       # Keyboard-accessible dropdown menu
+│   │   ├── EmptyState.jsx         # Empty state component
+│   │   ├── ErrorState.jsx         # Error state with retry action
+│   │   ├── Footer.jsx             # Public landing footer
+│   │   ├── Layout.jsx             # Collapsible sidebar + contextual top bar
+│   │   ├── LoadingSpinner.jsx     # Loading indicator
+│   │   ├── Modal.jsx              # Accessible modal dialog
+│   │   ├── Navbar.jsx             # Public landing navigation
+│   │   ├── ProgressBar.jsx        # Linear progress bar
+│   │   ├── Sidebar.jsx            # Collapsible workspace sidebar
+│   │   ├── Skeleton.jsx           # Loading skeletons
+│   │   └── StatusBadge.jsx        # Status, priority & role badges with icons
 │   │
 │   ├── context/
-│   │   ├── AuthContext.jsx    # Session state, user role, org status
-│   │   └── ToastContext.jsx   # Non-blocking feedback notifications
+│   │   ├── AuthContext.jsx        # Session state, role & org awareness
+│   │   └── ToastContext.jsx       # Toast notifications
 │   │
 │   ├── pages/
-│   │   ├── LandingPage.jsx    # Landing page (Hero, Features, About, Contact)
-│   │   ├── LoginPage.jsx      # Login page with input validation
-│   │   ├── SignupPage.jsx     # Registration page
-│   │   ├── DashboardPage.jsx  # Overview metrics, recent projects, tasks
-│   │   ├── ProjectsPage.jsx   # Projects list, search, status filters, create/edit
-│   │   ├── ProjectDetailsPage.jsx # Kanban task board, team attachments, add task
-│   │   ├── TeamsPage.jsx      # Team directory and team management
-│   │   ├── TeamDetailPage.jsx # Team roster, add/remove member controls
-│   │   ├── MyTasksPage.jsx    # User task queue with status updating
-│   │   ├── OrganizationPage.jsx # Workspace setup, org details, member list
-│   │   ├── ProfilePage.jsx    # Account details, avatar upload (multipart)
-│   │   └── NotFoundPage.jsx   # 404 handler
+│   │   ├── LandingPage.jsx        # Product overview landing page
+│   │   ├── LoginPage.jsx          # Split-screen sign in page
+│   │   ├── SignupPage.jsx         # Split-screen registration page
+│   │   ├── DashboardPage.jsx      # Workspace analytics, deadlines & activity
+│   │   ├── ProjectsPage.jsx       # Projects grid/table, filters, create/edit
+│   │   ├── ProjectDetailsPage.jsx # Kanban/table task views, team attachments
+│   │   ├── TeamsPage.jsx          # Team directory & management
+│   │   ├── TeamDetailPage.jsx     # Team member roster management
+│   │   ├── MyTasksPage.jsx        # Personal task queue with sort/filter/views
+│   │   ├── OrganizationPage.jsx   # Workspace details, invite code & leave flows
+│   │   ├── ProfilePage.jsx        # Profile details & avatar upload
+│   │   └── NotFoundPage.jsx       # 404 fallback page
 │   │
-│   ├── App.jsx                # Route declarations and route guards
-│   ├── index.css              # Clean SaaS design system
-│   └── main.jsx               # Application entry
+│   ├── utils/
+│   │   └── helpers.js             # Shared formatting, URL & status helpers
+│   │
+│   ├── App.jsx                    # Route declarations & route guards
+│   ├── index.css                  # DevCollab design tokens & utility classes
+│   └── main.jsx                   # Application entry
 │
-├── .env                       # Backend target configuration
 ├── .env.example
 ├── package.json
+├── vercel.json                    # SPA rewrite configuration for Vercel
 └── vite.config.js
 ```
 
-## How to Run
+## Environment Variables
 
-### 1. Start the Backend
-```bash
-cd backend
-npm run dev
-# Server listens on http://localhost:5000
+Create a `.env` file in `frontend/`:
+
+```env
+VITE_API_URL=http://localhost:5000
 ```
 
-### 2. Start the Frontend
+For production on Vercel, set `VITE_API_URL` to your Render backend URL.
+
+## Scripts
+
 ```bash
-cd frontend
+# Development server
 npm run dev
-# Application accessible at http://localhost:5173
+
+# Production build
+npm run build
+
+# Preview production build
+npm run preview
 ```
+
+## Deployment
+- **Frontend:** Vercel (`vercel.json` handles React Router SPA rewrites)
+- **Backend:** Render (ensure CORS allows your Vercel origin with `credentials: true`)
+- **Database:** MongoDB Atlas

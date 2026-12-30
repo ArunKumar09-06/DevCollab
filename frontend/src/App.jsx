@@ -24,11 +24,7 @@ function PrivateRoute({ children }) {
   const location = useLocation();
 
   if (loading) {
-    return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <LoadingSpinner text="Checking authentication session..." />
-      </div>
-    );
+    return <LoadingSpinner fullScreen text="Verifying your DevCollab session..." />;
   }
 
   if (!user) {
@@ -42,11 +38,7 @@ function PublicRoute({ children }) {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <LoadingSpinner text="Loading..." />
-      </div>
-    );
+    return <LoadingSpinner fullScreen text="Loading DevCollab..." />;
   }
 
   if (user) {
@@ -58,7 +50,12 @@ function PublicRoute({ children }) {
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter
+      future={{
+        v7_startTransition: true,
+        v7_relativeSplatPath: true,
+      }}
+    >
       <ToastProvider>
         <AuthProvider>
           <Routes>

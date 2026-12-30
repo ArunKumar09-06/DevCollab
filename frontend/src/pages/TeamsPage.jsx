@@ -1,13 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, Plus, Edit2, Trash2, ChevronRight, UserPlus } from 'lucide-react';
+import { Users, Plus, Edit2, Trash2, ChevronRight, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { teamApi } from '../api';
 import { useToast } from '../context/ToastContext';
 import Modal from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import EmptyState from '../components/EmptyState';
-import LoadingSpinner from '../components/LoadingSpinner';
+import ErrorState from '../components/ErrorState';
+import Avatar from '../components/Avatar';
+import { CardGridSkeleton } from '../components/Skeleton';
 
 export default function TeamsPage() {
   const { isAdmin, hasOrg } = useAuth();
@@ -15,7 +17,10 @@ export default function TeamsPage() {
   const navigate = useNavigate();
 
   const [teams, setTeams] = useState([]);
+  const [teamMembersMap, setTeamMembersMap] = useState({});
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
 
   // Create Team Modal
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -31,36 +36,55 @@ export default function TeamsPage() {
   const [deleteTeamId, setDeleteTeamId] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
-  const fetchTeams = async () => {
+  const fetchTeams = useCallback(async () => {
+    if (!hasOrg) {
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError('');
     try {
       const res = await teamApi.getAll();
-      setTeams(res.data.data || []);
-    } catch (err) {
-      toast.error(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+      const list = res.data.data || [];
+      setTeams(list);
 
-  useEffect(() => {
-    if (hasOrg) {
-      fetchTeams();
-    } else {
+      if (list.length > 0) {
+        const results = await Promise.allSettled(
+          list.map((t) => teamApi.getMembers(t._id))
+        );
+        const map = {};
+        list.forEach((t, idx) => {
+          const r = results[idx];
+          map[t._id] = r.status === 'fulfilled' ? r.value.data.data || [] : [];
+        });
+        setTeamMembersMap(map);
+      } else {
+        setTeamMembersMap({});
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
       setLoading(false);
     }
   }, [hasOrg]);
 
+  useEffect(() => {
+    fetchTeams();
+  }, [fetchTeams]);
+
   const handleCreateSubmit = async (e) => {
     e.preventDefault();
-    if (createForm.teamName.trim().length < 3 || createForm.teamName.trim().length > 30) {
+    const teamName = createForm.teamName.trim();
+    if (teamName.length < 3 || teamName.length > 30) {
       toast.error('Team name must be between 3 and 30 characters.');
       return;
     }
 
     setCreateLoading(true);
     try {
-      await teamApi.create(createForm);
-      toast.success('Team created successfully!');
+      await teamApi.create({ teamName, description: createForm.description.trim() });
+      toast.success('Team created successfully.');
       setCreateModalOpen(false);
       setCreateForm({ teamName: '', description: '' });
       fetchTeams();
@@ -73,15 +97,19 @@ export default function TeamsPage() {
 
   const handleEditSubmit = async (e) => {
     e.preventDefault();
-    if (editForm.teamName.trim().length < 3 || editForm.teamName.trim().length > 30) {
+    const teamName = editForm.teamName.trim();
+    if (teamName.length < 3 || teamName.length > 30) {
       toast.error('Team name must be between 3 and 30 characters.');
       return;
     }
 
     setEditLoading(true);
     try {
-      await teamApi.update(editTeam._id, editForm);
-      toast.success('Team updated!');
+      await teamApi.update(editTeam._id, {
+        teamName,
+        description: editForm.description.trim(),
+      });
+      toast.success('Team updated.');
       setEditTeam(null);
       fetchTeams();
     } catch (err) {
@@ -112,191 +140,263 @@ export default function TeamsPage() {
     setEditForm({ teamName: team.teamName, description: team.description || '' });
   };
 
-  if (loading) return <LoadingSpinner text="Loading organization teams..." />;
+  const filteredTeams = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return teams;
+    return teams.filter(
+      (t) =>
+        t.teamName.toLowerCase().includes(q) ||
+        (t.description || '').toLowerCase().includes(q)
+    );
+  }, [teams, searchQuery]);
 
   return (
     <div>
       {/* Header */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '1rem',
-          marginBottom: '2rem',
-        }}
-      >
+      <div className="page-header">
         <div>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 800 }}>Teams</h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginTop: '0.25rem' }}>
-            Functional units and squads operating across projects
+          <h1 className="page-title">Teams</h1>
+          <p className="page-subtitle">
+            Organize functional squads and manage roster assignments across projects.
           </p>
         </div>
 
-        {isAdmin && (
-          <button className="btn btn-primary" onClick={() => setCreateModalOpen(true)}>
-            <Plus size={16} /> New Team
+        {isAdmin && hasOrg && (
+          <button type="button" className="btn btn-primary" onClick={() => setCreateModalOpen(true)}>
+            <Plus size={16} aria-hidden="true" /> New Team
           </button>
         )}
       </div>
 
-      {teams.length === 0 ? (
+      {/* Search */}
+      {teams.length > 0 && (
+        <div style={{ marginBottom: '1.25rem', maxWidth: 320, position: 'relative' }}>
+          <Search
+            size={15}
+            color="var(--text-subtle)"
+            aria-hidden="true"
+            style={{ position: 'absolute', left: '0.7rem', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
+          />
+          <input
+            type="search"
+            placeholder="Search teams..."
+            aria-label="Search teams"
+            className="form-input"
+            style={{ paddingLeft: '2.1rem', paddingTop: '0.45rem', paddingBottom: '0.45rem' }}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
+      )}
+
+      {loading ? (
+        <CardGridSkeleton count={6} />
+      ) : error ? (
+        <ErrorState title="Could not load teams" message={error} onRetry={fetchTeams} />
+      ) : filteredTeams.length === 0 ? (
         <EmptyState
           icon={Users}
-          title="No teams created yet"
+          title={searchQuery ? 'No matching teams' : 'No teams yet'}
           description={
-            isAdmin
-              ? 'Create functional teams to group members and assign tasks to projects.'
-              : 'No teams have been established in this organization yet.'
+            searchQuery
+              ? 'Try another search term.'
+              : isAdmin
+              ? 'Create teams to group organization members and attach them to projects.'
+              : 'Teams created by your organization admin will appear here.'
           }
           action={
-            isAdmin ? (
-              <button className="btn btn-primary" onClick={() => setCreateModalOpen(true)}>
-                <Plus size={16} /> Create Team
+            isAdmin && !searchQuery && hasOrg ? (
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateModalOpen(true)}>
+                <Plus size={15} aria-hidden="true" /> Create Team
               </button>
             ) : null
           }
         />
       ) : (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
-            gap: '1.25rem',
-          }}
-        >
-          {teams.map((team) => (
-            <div
-              key={team._id}
-              className="card card-hoverable"
-              onClick={() => navigate(`/teams/${team._id}`)}
-              style={{ display: 'flex', flexDirection: 'column' }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  justifyContent: 'space-between',
-                  marginBottom: '0.75rem',
-                }}
+        <div className="grid-cards-3">
+          {filteredTeams.map((team) => {
+            const members = teamMembersMap[team._id] || [];
+            const validMembers = members.map((m) => m.userId).filter(Boolean);
+            const extraCount = Math.max(0, validMembers.length - 4);
+
+            return (
+              <article
+                key={team._id}
+                className="card card-hoverable"
+                onClick={() => navigate(`/teams/${team._id}`)}
+                style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem', height: '100%' }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
-                  <div
-                    style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: '8px',
-                      backgroundColor: 'var(--primary-muted)',
-                      color: 'var(--primary-light)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Users size={18} />
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', minWidth: 0 }}>
+                    <div
+                      style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: 'var(--radius-md)',
+                        backgroundColor: 'var(--primary-soft)',
+                        border: '1px solid var(--primary-border)',
+                        color: 'var(--primary)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Users size={17} aria-hidden="true" />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <h2 className="truncate" style={{ fontSize: '1rem', fontWeight: 600 }}>
+                        {team.teamName}
+                      </h2>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                        Lead: {team.createdBy?.name || 'Admin'}
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <h3 style={{ fontSize: '1rem', fontWeight: 700 }}>{team.teamName}</h3>
-                    <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                      by {team.createdBy?.name || 'Admin'}
-                    </span>
-                  </div>
+
+                  {isAdmin && (
+                    <div style={{ display: 'inline-flex', gap: '0.15rem', flexShrink: 0 }}>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-icon-sm"
+                        onClick={(e) => openEditModal(team, e)}
+                        title="Edit team"
+                        aria-label={`Edit ${team.teamName}`}
+                      >
+                        <Edit2 size={13} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-danger-ghost btn-icon-sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteTeamId(team._id);
+                        }}
+                        title="Delete team"
+                        aria-label={`Delete ${team.teamName}`}
+                      >
+                        <Trash2 size={13} aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
                 </div>
 
-                {isAdmin && (
-                  <div style={{ display: 'flex', gap: '0.25rem' }}>
-                    <button
-                      className="btn btn-ghost btn-icon"
-                      style={{ width: '28px', height: '28px' }}
-                      onClick={(e) => openEditModal(team, e)}
-                      title="Edit team"
-                    >
-                      <Edit2 size={13} />
-                    </button>
-                    <button
-                      className="btn btn-ghost btn-icon"
-                      style={{ width: '28px', height: '28px', color: '#f87171' }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setDeleteTeamId(team._id);
-                      }}
-                      title="Delete team"
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                )}
-              </div>
+                <p className="line-clamp-2" style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', lineHeight: 1.55, flex: 1 }}>
+                  {team.description || 'No description provided for this team.'}
+                </p>
 
-              <p
-                style={{
-                  color: 'var(--text-secondary)',
-                  fontSize: '0.875rem',
-                  lineHeight: 1.6,
-                  flex: 1,
-                  marginBottom: '1.25rem',
-                }}
-              >
-                {team.description || 'No focus description set.'}
-              </p>
+                {/* Member Preview Stack */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+                  {validMembers.length > 0 ? (
+                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                      {validMembers.slice(0, 4).map((u, i) => (
+                        <div
+                          key={u._id}
+                          style={{
+                            marginLeft: i === 0 ? 0 : -8,
+                            borderRadius: '50%',
+                            border: '2px solid var(--bg-surface)',
+                          }}
+                        >
+                          <Avatar name={u.name} src={u.profilePicture} size={26} />
+                        </div>
+                      ))}
+                      {extraCount > 0 && (
+                        <span
+                          style={{
+                            marginLeft: -8,
+                            width: 28,
+                            height: 28,
+                            borderRadius: '50%',
+                            background: 'var(--bg-surface-subtle)',
+                            border: '2px solid var(--bg-surface)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '0.68rem',
+                            fontWeight: 600,
+                            color: 'var(--text-secondary)',
+                          }}
+                        >
+                          +{extraCount}
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-subtle)' }}>No members yet</span>
+                  )}
 
-              <div
-                style={{
-                  paddingTop: '0.75rem',
-                  borderTop: '1px solid var(--border-subtle)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  fontSize: '0.8125rem',
-                  color: 'var(--primary-light)',
-                  fontWeight: 600,
-                }}
-              >
-                <span>Manage Team Roster</span>
-                <ChevronRight size={15} />
-              </div>
-            </div>
-          ))}
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 500 }}>
+                    {validMembers.length} member{validMembers.length === 1 ? '' : 's'}
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    paddingTop: '0.75rem',
+                    borderTop: '1px solid var(--border-subtle)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    fontSize: '0.8125rem',
+                    color: 'var(--primary)',
+                    fontWeight: 600,
+                  }}
+                >
+                  <span>{isAdmin ? 'Manage roster' : 'View roster'}</span>
+                  <ChevronRight size={15} aria-hidden="true" />
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
 
       {/* Create Team Modal */}
       {createModalOpen && (
         <Modal
-          title="Create New Team"
+          title="Create team"
+          description="Group organization members by function or product area."
           onClose={() => setCreateModalOpen(false)}
           footer={
             <>
-              <button className="btn btn-secondary" onClick={() => setCreateModalOpen(false)} disabled={createLoading}>
+              <button type="button" className="btn btn-secondary" onClick={() => setCreateModalOpen(false)} disabled={createLoading}>
                 Cancel
               </button>
-              <button className="btn btn-primary" onClick={handleCreateSubmit} disabled={createLoading}>
-                {createLoading ? 'Creating...' : 'Create Team'}
+              <button type="submit" form="create-team-form" className="btn btn-primary" disabled={createLoading}>
+                {createLoading ? 'Creating...' : 'Create team'}
               </button>
             </>
           }
         >
-          <form onSubmit={handleCreateSubmit}>
+          <form id="create-team-form" onSubmit={handleCreateSubmit}>
             <div className="form-group">
-              <label className="form-label">Team Name (3–30 characters)</label>
+              <label className="form-label" htmlFor="new-team-name">
+                Team name
+              </label>
               <input
+                id="new-team-name"
                 type="text"
                 required
                 className="form-input"
-                placeholder="E.g. Frontend Engineering, QA Squad"
+                placeholder="e.g. Platform Engineering"
                 value={createForm.teamName}
                 onChange={(e) => setCreateForm({ ...createForm, teamName: e.target.value })}
                 minLength={3}
                 maxLength={30}
+                autoFocus
               />
+              <span className="form-hint">{createForm.teamName.length}/30 characters (min 3)</span>
             </div>
 
-            <div className="form-group">
-              <label className="form-label">Description (Optional, max 200 characters)</label>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label" htmlFor="new-team-desc">
+                Description (optional)
+              </label>
               <textarea
+                id="new-team-desc"
                 className="form-textarea"
-                placeholder="Responsibilities or focus area..."
+                placeholder="Focus area or core responsibilities..."
                 value={createForm.description}
                 onChange={(e) => setCreateForm({ ...createForm, description: e.target.value })}
                 maxLength={200}
@@ -309,23 +409,26 @@ export default function TeamsPage() {
       {/* Edit Team Modal */}
       {editTeam && (
         <Modal
-          title="Edit Team"
+          title="Edit team"
           onClose={() => setEditTeam(null)}
           footer={
             <>
-              <button className="btn btn-secondary" onClick={() => setEditTeam(null)} disabled={editLoading}>
+              <button type="button" className="btn btn-secondary" onClick={() => setEditTeam(null)} disabled={editLoading}>
                 Cancel
               </button>
-              <button className="btn btn-primary" onClick={handleEditSubmit} disabled={editLoading}>
-                {editLoading ? 'Saving...' : 'Save Changes'}
+              <button type="submit" form="edit-team-form" className="btn btn-primary" disabled={editLoading}>
+                {editLoading ? 'Saving...' : 'Save changes'}
               </button>
             </>
           }
         >
-          <form onSubmit={handleEditSubmit}>
+          <form id="edit-team-form" onSubmit={handleEditSubmit}>
             <div className="form-group">
-              <label className="form-label">Team Name</label>
+              <label className="form-label" htmlFor="edit-team-name">
+                Team name
+              </label>
               <input
+                id="edit-team-name"
                 type="text"
                 required
                 className="form-input"
@@ -336,9 +439,12 @@ export default function TeamsPage() {
               />
             </div>
 
-            <div className="form-group">
-              <label className="form-label">Description</label>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label" htmlFor="edit-team-desc">
+                Description
+              </label>
               <textarea
+                id="edit-team-desc"
                 className="form-textarea"
                 value={editForm.description}
                 onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
@@ -352,8 +458,9 @@ export default function TeamsPage() {
       {/* Delete Team Confirm */}
       {deleteTeamId && (
         <ConfirmDialog
-          title="Delete Team"
-          message="Are you sure you want to delete this team? All member memberships and project attachments will be deleted."
+          title="Delete team"
+          message="Are you sure you want to delete this team? All member assignments and project attachments for this team will be removed."
+          confirmLabel="Delete team"
           onConfirm={handleDeleteSubmit}
           onCancel={() => setDeleteTeamId(null)}
           loading={deleteLoading}

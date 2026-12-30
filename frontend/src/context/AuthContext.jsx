@@ -24,7 +24,6 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     const res = await authApi.login({ email, password });
-    // After login, get full populated profile (with organization details)
     await fetchUser();
     return res.data;
   };
@@ -42,8 +41,18 @@ export function AuthProvider({ children }) {
     }
   };
 
+  // Preserve populated organizationId object when partial updates return a raw ID
   const updateUser = (updatedData) => {
-    setUser((prev) => (prev ? { ...prev, ...updatedData } : updatedData));
+    setUser((prev) => {
+      if (!prev) return updatedData;
+      const mergedOrg =
+        typeof updatedData?.organizationId === 'object' && updatedData.organizationId !== null
+          ? updatedData.organizationId
+          : typeof prev.organizationId === 'object' && prev.organizationId !== null
+          ? prev.organizationId
+          : updatedData?.organizationId ?? prev.organizationId;
+      return { ...prev, ...updatedData, organizationId: mergedOrg };
+    });
   };
 
   const value = {

@@ -1,23 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
+import BrandLogo from './BrandLogo';
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 20);
+    const handleScroll = () => setScrolled(window.scrollY > 12);
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   const scrollToSection = (id) => {
     setMobileOpen(false);
-    const element = document.getElementById(id);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
@@ -28,159 +26,126 @@ export default function Navbar() {
         left: 0,
         right: 0,
         zIndex: 50,
-        backgroundColor: scrolled ? 'rgba(9, 13, 22, 0.92)' : 'transparent',
-        backdropFilter: scrolled ? 'blur(8px)' : 'none',
-        borderBottom: scrolled ? '1px solid var(--border-subtle)' : '1px solid transparent',
-        transition: 'all 0.2s ease',
+        backgroundColor: scrolled || mobileOpen ? 'rgba(255, 255, 255, 0.94)' : 'rgba(248, 250, 252, 0.72)',
+        backdropFilter: 'blur(10px)',
+        borderBottom: scrolled || mobileOpen ? '1px solid var(--border-subtle)' : '1px solid transparent',
+        transition: 'background-color 200ms ease, border-color 200ms ease',
       }}
     >
       <div
         style={{
           maxWidth: '1200px',
           margin: '0 auto',
-          padding: '0.875rem 2rem',
+          padding: '0.875rem 1.5rem',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: '1rem',
         }}
       >
-        {/* Brand */}
-        <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
-          <div
-            style={{
-              width: 32,
-              height: 32,
-              borderRadius: '7px',
-              backgroundColor: 'var(--primary)',
-              color: '#ffffff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 800,
-              fontSize: '0.95rem',
-            }}
-          >
-            A
-          </div>
-          <span style={{ fontWeight: 800, fontSize: '1.1rem', letterSpacing: '-0.02em' }}>
-            AssetSense
-          </span>
+        <Link to="/" aria-label="DevCollab Home">
+          <BrandLogo size={30} showWordmark />
         </Link>
 
-        {/* Desktop Nav */}
-        <nav
-          className="desktop-nav"
-          style={{ display: 'flex', alignItems: 'center', gap: '2rem' }}
-        >
-          <button
-            onClick={() => scrollToSection('hero')}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', fontSize: '0.875rem', fontWeight: 500 }}
-          >
-            Home
-          </button>
-          <button
-            onClick={() => scrollToSection('features')}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', fontSize: '0.875rem', fontWeight: 500 }}
-          >
-            Features
-          </button>
-          <button
-            onClick={() => scrollToSection('about')}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', fontSize: '0.875rem', fontWeight: 500 }}
-          >
-            About
-          </button>
-          <button
-            onClick={() => scrollToSection('contact')}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', fontSize: '0.875rem', fontWeight: 500 }}
-          >
-            Contact
-          </button>
+        <nav className="landing-desktop-nav" aria-label="Landing navigation" style={{ display: 'flex', alignItems: 'center', gap: '1.75rem' }}>
+          {[
+            { id: 'features', label: 'Features' },
+            { id: 'workflow', label: 'Workflow' },
+            { id: 'security', label: 'Architecture' },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => scrollToSection(item.id)}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: 'var(--text-secondary)',
+                fontSize: '0.875rem',
+                fontWeight: 500,
+                padding: '0.25rem 0',
+                transition: 'color 150ms ease',
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
+              onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
+            >
+              {item.label}
+            </button>
+          ))}
         </nav>
 
-        {/* Auth CTA */}
-        <div
-          className="desktop-cta"
-          style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}
-        >
+        <div className="landing-desktop-cta" style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
           <Link to="/login" className="btn btn-ghost btn-sm">
-            Sign In
+            Sign in
           </Link>
           <Link to="/register" className="btn btn-primary btn-sm">
-            Get Started
+            Get started
           </Link>
         </div>
 
-        {/* Mobile Toggle */}
         <button
-          className="mobile-toggle"
-          onClick={() => setMobileOpen(!mobileOpen)}
-          style={{
-            display: 'none',
-            background: 'none',
-            border: 'none',
-            color: 'var(--text-primary)',
-            cursor: 'pointer',
-          }}
-          aria-label="Toggle Navigation"
+          type="button"
+          className="btn btn-ghost btn-icon-sm landing-mobile-toggle"
+          onClick={() => setMobileOpen((prev) => !prev)}
+          aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={mobileOpen}
+          style={{ display: 'none' }}
         >
-          {mobileOpen ? <X size={22} /> : <Menu size={22} />}
+          {mobileOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
         </button>
       </div>
 
-      {/* Mobile Drawer */}
       {mobileOpen && (
         <div
           style={{
             backgroundColor: 'var(--bg-surface)',
-            borderBottom: '1px solid var(--border-subtle)',
-            padding: '1.5rem 2rem',
+            borderTop: '1px solid var(--border-subtle)',
+            padding: '1rem 1.5rem 1.5rem',
             display: 'flex',
             flexDirection: 'column',
-            gap: '1rem',
+            gap: '0.5rem',
           }}
         >
-          <button
-            onClick={() => scrollToSection('hero')}
-            style={{ background: 'none', border: 'none', textAlign: 'left', color: 'var(--text-secondary)', fontSize: '1rem', fontWeight: 600, padding: '0.5rem 0' }}
-          >
-            Home
-          </button>
-          <button
-            onClick={() => scrollToSection('features')}
-            style={{ background: 'none', border: 'none', textAlign: 'left', color: 'var(--text-secondary)', fontSize: '1rem', fontWeight: 600, padding: '0.5rem 0' }}
-          >
-            Features
-          </button>
-          <button
-            onClick={() => scrollToSection('about')}
-            style={{ background: 'none', border: 'none', textAlign: 'left', color: 'var(--text-secondary)', fontSize: '1rem', fontWeight: 600, padding: '0.5rem 0' }}
-          >
-            About
-          </button>
-          <button
-            onClick={() => scrollToSection('contact')}
-            style={{ background: 'none', border: 'none', textAlign: 'left', color: 'var(--text-secondary)', fontSize: '1rem', fontWeight: 600, padding: '0.5rem 0' }}
-          >
-            Contact
-          </button>
-          <hr style={{ borderColor: 'var(--border-subtle)' }} />
+          {[
+            { id: 'features', label: 'Features' },
+            { id: 'workflow', label: 'Workflow' },
+            { id: 'security', label: 'Architecture' },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => scrollToSection(item.id)}
+              style={{
+                background: 'none',
+                border: 'none',
+                textAlign: 'left',
+                color: 'var(--text-secondary)',
+                fontSize: '0.9375rem',
+                fontWeight: 500,
+                padding: '0.6rem 0',
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+          <div style={{ height: 1, background: 'var(--border-subtle)', margin: '0.5rem 0' }} />
           <Link to="/login" className="btn btn-secondary" onClick={() => setMobileOpen(false)}>
-            Sign In
+            Sign in
           </Link>
           <Link to="/register" className="btn btn-primary" onClick={() => setMobileOpen(false)}>
-            Get Started
+            Get started
           </Link>
         </div>
       )}
 
       <style>{`
         @media (max-width: 768px) {
-          .desktop-nav, .desktop-cta {
+          .landing-desktop-nav,
+          .landing-desktop-cta {
             display: none !important;
           }
-          .mobile-toggle {
-            display: block !important;
+          .landing-mobile-toggle {
+            display: inline-flex !important;
           }
         }
       `}</style>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, Link, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   FolderKanban,
@@ -8,22 +8,28 @@ import {
   Building2,
   User,
   LogOut,
-  ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
   ShieldCheck,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import Avatar from './Avatar';
+import BrandLogo from './BrandLogo';
 
-const NAV_ITEMS = [
+const PRIMARY_NAV = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/projects', label: 'Projects & Products', icon: FolderKanban },
+  { to: '/projects', label: 'Projects', icon: FolderKanban },
   { to: '/teams', label: 'Teams', icon: Users },
   { to: '/tasks', label: 'My Tasks', icon: CheckSquare },
+];
+
+const WORKSPACE_NAV = [
   { to: '/organization', label: 'Organization', icon: Building2 },
   { to: '/profile', label: 'Profile', icon: User },
 ];
 
-export default function Sidebar({ isOpen, onClose }) {
+export default function Sidebar({ isOpen, onClose, collapsed, onToggleCollapse }) {
   const { user, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -33,228 +39,197 @@ export default function Sidebar({ isOpen, onClose }) {
   };
 
   const org = user?.organizationId;
-  const orgName = typeof org === 'object' ? org?.orgName : null;
+  const orgName = typeof org === 'object' && org !== null ? org.orgName : null;
 
   return (
     <>
-      {/* Mobile Backdrop */}
       {isOpen && (
         <div
-          onClick={onClose}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.6)',
-            zIndex: 40,
-          }}
           className="mobile-backdrop"
+          onClick={onClose}
+          aria-hidden="true"
         />
       )}
 
       <aside
-        style={{
-          width: 'var(--sidebar-width)',
-          backgroundColor: 'var(--bg-surface)',
-          borderRight: '1px solid var(--border-subtle)',
-          display: 'flex',
-          flexDirection: 'column',
-          height: '100vh',
-          position: 'sticky',
-          top: 0,
-          zIndex: 45,
-        }}
-        className={`sidebar ${isOpen ? 'sidebar-open' : ''}`}
+        aria-label="Primary navigation"
+        className={`sidebar ${collapsed ? 'sidebar-collapsed' : ''} ${isOpen ? 'sidebar-open' : ''}`}
       >
-        {/* Brand */}
-        <div
-          style={{
-            padding: '1.25rem 1.5rem',
-            borderBottom: '1px solid var(--border-subtle)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.75rem',
-          }}
-        >
-          <div
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: '8px',
-              backgroundColor: 'var(--primary)',
-              color: '#ffffff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 800,
-              fontSize: '1rem',
-              boxShadow: '0 2px 8px rgba(79, 70, 229, 0.4)',
-            }}
+        {/* Brand Header */}
+        <div className="sidebar-header">
+          <Link
+            to="/dashboard"
+            onClick={onClose}
+            style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}
+            title="DevCollab Dashboard"
           >
-            A
-          </div>
-          <div>
-            <div style={{ fontWeight: 800, fontSize: '0.95rem', letterSpacing: '-0.02em' }}>
-              AssetSense
-            </div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 500 }}>
-              Management System
-            </div>
-          </div>
-        </div>
+            <BrandLogo size={28} showWordmark={!collapsed} />
+          </Link>
 
-        {/* Organization Status */}
-        <div style={{ padding: '0.875rem 1.25rem 0.25rem' }}>
-          <div
-            style={{
-              padding: '0.55rem 0.75rem',
-              backgroundColor: 'var(--bg-app)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: 'var(--radius-md)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-            }}
+          <button
+            type="button"
+            className="btn btn-ghost btn-icon-sm sidebar-collapse-btn"
+            onClick={onToggleCollapse}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            style={{ color: 'var(--text-muted)' }}
           >
-            <Building2 size={14} color="var(--primary-light)" />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div
-                style={{
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {orgName || 'No Organization'}
-              </div>
-            </div>
-            {isAdmin && (
-              <span title="Admin" style={{ display: 'flex' }}>
-                <ShieldCheck size={13} color="var(--primary-light)" />
-              </span>
+            {collapsed ? (
+              <PanelLeftOpen size={17} aria-hidden="true" />
+            ) : (
+              <PanelLeftClose size={17} aria-hidden="true" />
             )}
-          </div>
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-ghost btn-icon-sm mobile-menu-btn"
+            onClick={onClose}
+            aria-label="Close navigation menu"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
         </div>
 
-        {/* Navigation Items */}
-        <nav
-          style={{
-            flex: 1,
-            padding: '0.875rem 0.75rem',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.25rem',
-            overflowY: 'auto',
-          }}
-        >
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+        {/* Organization Context Card */}
+        <div style={{ padding: collapsed ? '0.75rem 0.75rem 0.25rem' : '0.875rem 0.75rem 0.25rem' }}>
+          <Link
+            to="/organization"
+            onClick={onClose}
+            className="sidebar-org-card"
+            title={orgName || 'Set up organization'}
+            style={{ justifyContent: collapsed ? 'center' : 'flex-start' }}
+          >
+            <div
+              style={{
+                width: 26,
+                height: 26,
+                borderRadius: 'var(--radius-sm)',
+                background: orgName ? 'var(--primary-soft)' : 'var(--bg-surface-subtle)',
+                color: orgName ? 'var(--primary)' : 'var(--text-muted)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <Building2 size={14} aria-hidden="true" />
+            </div>
+            {!collapsed && (
+              <>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div
+                    className="truncate"
+                    style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-primary)' }}
+                  >
+                    {orgName || 'No Workspace'}
+                  </div>
+                  <div style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>
+                    {orgName ? (isAdmin ? 'Admin workspace' : 'Member workspace') : 'Create or join'}
+                  </div>
+                </div>
+                {isAdmin && orgName && (
+                  <ShieldCheck size={14} color="var(--primary)" aria-label="Administrator" style={{ flexShrink: 0 }} />
+                )}
+              </>
+            )}
+          </Link>
+        </div>
+
+        {/* Navigation Sections */}
+        <nav className="sidebar-nav">
+          {!collapsed && <div className="sidebar-section-label">Workspace</div>}
+          {PRIMARY_NAV.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               onClick={onClose}
-              style={({ isActive }) => ({
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.75rem',
-                padding: '0.625rem 0.875rem',
-                borderRadius: 'var(--radius-md)',
-                fontSize: '0.875rem',
-                fontWeight: isActive ? 600 : 500,
-                color: isActive ? '#ffffff' : 'var(--text-secondary)',
-                backgroundColor: isActive ? 'var(--primary-muted)' : 'transparent',
-                border: isActive ? '1px solid var(--primary-border)' : '1px solid transparent',
-                transition: 'all 0.15s ease',
-              })}
+              title={collapsed ? label : undefined}
+              className={({ isActive }) => `sidebar-link ${isActive ? 'sidebar-link-active' : ''}`}
             >
-              <Icon size={17} />
-              <span style={{ flex: 1 }}>{label}</span>
+              <Icon size={17} aria-hidden="true" style={{ flexShrink: 0 }} />
+              {!collapsed && <span>{label}</span>}
+            </NavLink>
+          ))}
+
+          {!collapsed ? (
+            <div className="sidebar-section-label" style={{ marginTop: '0.875rem' }}>
+              Settings
+            </div>
+          ) : (
+            <div style={{ height: 1, background: 'var(--border-subtle)', margin: '0.625rem 0.25rem' }} />
+          )}
+
+          {WORKSPACE_NAV.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              onClick={onClose}
+              title={collapsed ? label : undefined}
+              className={({ isActive }) => `sidebar-link ${isActive ? 'sidebar-link-active' : ''}`}
+            >
+              <Icon size={17} aria-hidden="true" style={{ flexShrink: 0 }} />
+              {!collapsed && <span>{label}</span>}
             </NavLink>
           ))}
         </nav>
 
         {/* User Footer */}
-        <div
-          style={{
-            padding: '1rem',
-            borderTop: '1px solid var(--border-subtle)',
-            backgroundColor: 'rgba(11, 17, 32, 0.4)',
-          }}
-        >
-          <div
-            onClick={() => {
-              navigate('/profile');
-              onClose?.();
-            }}
+        <div className="sidebar-footer">
+          <Link
+            to="/profile"
+            onClick={onClose}
+            title={collapsed ? `${user?.name} (${user?.role})` : undefined}
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '0.75rem',
+              justifyContent: collapsed ? 'center' : 'flex-start',
+              gap: '0.625rem',
               padding: '0.5rem',
               borderRadius: 'var(--radius-md)',
-              cursor: 'pointer',
-              marginBottom: '0.5rem',
-              transition: 'background 0.15s',
+              transition: 'background-color 150ms ease',
+              marginBottom: '0.25rem',
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-surface-elevated)')}
-            onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-surface-subtle)')}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
           >
-            <Avatar name={user?.name || ''} src={user?.profilePicture} size={34} />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div
-                style={{
-                  fontSize: '0.8125rem',
-                  fontWeight: 600,
-                  color: 'var(--text-primary)',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {user?.name}
+            <Avatar name={user?.name || ''} src={user?.profilePicture} size={32} />
+            {!collapsed && (
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div
+                  className="truncate"
+                  style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-primary)' }}
+                >
+                  {user?.name}
+                </div>
+                <div
+                  className="truncate"
+                  style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'capitalize' }}
+                >
+                  {user?.role}
+                </div>
               </div>
-              <div
-                style={{
-                  fontSize: '0.7rem',
-                  color: 'var(--text-muted)',
-                  textTransform: 'capitalize',
-                }}
-              >
-                {user?.role}
-              </div>
-            </div>
-            <ChevronRight size={14} color="var(--text-muted)" />
-          </div>
+            )}
+          </Link>
 
           <button
+            type="button"
             className="btn btn-ghost btn-sm"
             onClick={handleLogout}
+            title={collapsed ? 'Sign out' : undefined}
+            aria-label="Sign out"
             style={{
               width: '100%',
-              justifyContent: 'flex-start',
-              color: '#f87171',
-              padding: '0.5rem 0.75rem',
+              justifyContent: collapsed ? 'center' : 'flex-start',
+              color: 'var(--text-secondary)',
+              padding: collapsed ? '0.5rem' : '0.45rem 0.625rem',
             }}
           >
-            <LogOut size={15} />
-            <span>Sign out</span>
+            <LogOut size={15} aria-hidden="true" />
+            {!collapsed && <span>Sign out</span>}
           </button>
         </div>
       </aside>
-
-      <style>{`
-        @media (max-width: 768px) {
-          .sidebar {
-            position: fixed;
-            left: -260px;
-            transition: left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: var(--shadow-lg);
-          }
-          .sidebar-open {
-            left: 0;
-          }
-        }
-      `}</style>
     </>
   );
 }

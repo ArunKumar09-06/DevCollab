@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import BrandLogo from './BrandLogo';
 
 export default function Footer() {
   const scrollTo = (id) => {
@@ -10,8 +11,8 @@ export default function Footer() {
     <footer
       style={{
         borderTop: '1px solid var(--border-subtle)',
-        backgroundColor: 'var(--bg-app)',
-        padding: '4rem 2rem 2.5rem',
+        backgroundColor: 'var(--bg-surface)',
+        padding: '3.5rem 1.5rem 2rem',
       }}
     >
       <div
@@ -19,76 +20,58 @@ export default function Footer() {
           maxWidth: '1200px',
           margin: '0 auto',
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
           gap: '2.5rem',
-          marginBottom: '3rem',
+          marginBottom: '2.75rem',
         }}
       >
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', marginBottom: '1rem' }}>
-            <div
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: '6px',
-                backgroundColor: 'var(--primary)',
-                color: '#ffffff',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 800,
-                fontSize: '0.85rem',
-              }}
-            >
-              A
-            </div>
-            <span style={{ fontWeight: 800, fontSize: '1rem' }}>AssetSense</span>
-          </div>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', lineHeight: 1.6 }}>
-            Modern product and project management system designed for speed, clarity, and accountability.
+          <BrandLogo size={28} showWordmark showTagline />
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', lineHeight: 1.65, marginTop: '0.875rem', maxWidth: 280 }}>
+            Structured project management for organizations that value clarity, ownership, and dependable delivery.
           </p>
         </div>
 
         <div>
-          <h4 style={{ fontSize: '0.8125rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
+          <h4 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', marginBottom: '0.875rem' }}>
             Product
           </h4>
-          <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.625rem', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
+          <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
             <li>
-              <button onClick={() => scrollTo('features')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit', font: 'inherit' }}>
+              <button type="button" onClick={() => scrollTo('features')} style={{ background: 'none', border: 'none', color: 'inherit', font: 'inherit', padding: 0 }}>
                 Features
               </button>
             </li>
             <li>
-              <button onClick={() => scrollTo('about')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit', font: 'inherit' }}>
-                About Platform
+              <button type="button" onClick={() => scrollTo('workflow')} style={{ background: 'none', border: 'none', color: 'inherit', font: 'inherit', padding: 0 }}>
+                Workflow
               </button>
             </li>
             <li>
-              <button onClick={() => scrollTo('contact')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit', font: 'inherit' }}>
-                Contact
+              <button type="button" onClick={() => scrollTo('security')} style={{ background: 'none', border: 'none', color: 'inherit', font: 'inherit', padding: 0 }}>
+                Architecture
               </button>
             </li>
           </ul>
         </div>
 
         <div>
-          <h4 style={{ fontSize: '0.8125rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
+          <h4 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', marginBottom: '0.875rem' }}>
             Account
           </h4>
-          <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.625rem', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-            <li><Link to="/login" style={{ color: 'inherit' }}>Sign In</Link></li>
-            <li><Link to="/register" style={{ color: 'inherit' }}>Create Account</Link></li>
-            <li><Link to="/dashboard" style={{ color: 'inherit' }}>Workspace Dashboard</Link></li>
+          <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
+            <li><Link to="/login">Sign in</Link></li>
+            <li><Link to="/register">Create account</Link></li>
+            <li><Link to="/dashboard">Workspace dashboard</Link></li>
           </ul>
         </div>
 
         <div>
-          <h4 style={{ fontSize: '0.8125rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
-            Security & Stack
+          <h4 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', marginBottom: '0.875rem' }}>
+            Security
           </h4>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', lineHeight: 1.6 }}>
-            Secured via HTTP-only JWT cookies, bcrypt encryption, and role-based access control.
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', lineHeight: 1.65 }}>
+            Protected with HTTP-only JWT cookie sessions, bcrypt password hashing, and organization-scoped role authorization.
           </p>
         </div>
       </div>
@@ -97,22 +80,19 @@ export default function Footer() {
         style={{
           maxWidth: '1200px',
           margin: '0 auto',
-          paddingTop: '2rem',
+          paddingTop: '1.5rem',
           borderTop: '1px solid var(--border-subtle)',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
-          gap: '1rem',
+          gap: '0.75rem',
           fontSize: '0.8125rem',
           color: 'var(--text-muted)',
         }}
       >
-        <div>© {new Date().getFullYear()} AssetSense Management System. All rights reserved.</div>
-        <div style={{ display: 'flex', gap: '1.5rem' }}>
-          <span>Privacy Policy</span>
-          <span>Terms of Service</span>
-        </div>
+        <div>© {new Date().getFullYear()} DevCollab. All rights reserved.</div>
+        <div>Collaborate better. Deliver together.</div>
       </div>
     </footer>
   );

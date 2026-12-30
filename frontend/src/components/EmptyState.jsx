@@ -5,6 +5,7 @@ export default function EmptyState({
   title = 'No items found',
   description,
   action,
+  compact = false,
 }) {
   return (
     <div
@@ -14,31 +15,31 @@ export default function EmptyState({
         alignItems: 'center',
         justifyContent: 'center',
         textAlign: 'center',
-        padding: '4rem 1.5rem',
+        padding: compact ? '2.25rem 1.25rem' : '3.75rem 1.5rem',
         border: '1px dashed var(--border-default)',
         borderRadius: 'var(--radius-lg)',
-        background: 'rgba(15, 23, 42, 0.4)',
+        background: 'var(--bg-surface)',
       }}
     >
       {Icon && (
         <div
           style={{
-            width: 52,
-            height: 52,
-            borderRadius: '12px',
-            background: 'var(--bg-surface-elevated)',
-            border: '1px solid var(--border-default)',
+            width: 44,
+            height: 44,
+            borderRadius: 'var(--radius-lg)',
+            background: 'var(--bg-surface-subtle)',
+            border: '1px solid var(--border-subtle)',
             color: 'var(--text-muted)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            marginBottom: '1.25rem',
+            marginBottom: '1rem',
           }}
         >
-          <Icon size={24} />
+          <Icon size={20} aria-hidden="true" />
         </div>
       )}
-      <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.375rem' }}>
+      <h3 style={{ fontSize: '0.9875rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
         {title}
       </h3>
       {description && (
@@ -46,9 +47,9 @@ export default function EmptyState({
           style={{
             color: 'var(--text-muted)',
             fontSize: '0.875rem',
-            maxWidth: 380,
+            maxWidth: 400,
             lineHeight: 1.6,
-            marginBottom: action ? '1.5rem' : '0',
+            marginBottom: action ? '1.25rem' : 0,
           }}
         >
           {description}

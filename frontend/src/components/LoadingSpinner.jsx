@@ -1,8 +1,11 @@
 import React from 'react';
+import BrandLogo from './BrandLogo';
 
-export default function LoadingSpinner({ text = 'Loading...' }) {
+export default function LoadingSpinner({ text = 'Loading...', fullScreen = false }) {
   return (
     <div
+      role="status"
+      aria-live="polite"
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -10,16 +13,19 @@ export default function LoadingSpinner({ text = 'Loading...' }) {
         justifyContent: 'center',
         padding: '3rem 1rem',
         gap: '1rem',
+        minHeight: fullScreen ? '100vh' : undefined,
+        background: fullScreen ? 'var(--bg-app)' : undefined,
       }}
     >
+      {fullScreen && <BrandLogo size={36} showWordmark showTagline={false} />}
       <div
         style={{
-          width: 36,
-          height: 36,
-          border: '3px solid var(--border-subtle)',
+          width: 28,
+          height: 28,
+          border: '2.5px solid var(--border-subtle)',
           borderTopColor: 'var(--primary)',
           borderRadius: '50%',
-          animation: 'spin 0.8s linear infinite',
+          animation: 'debSpin 0.7s linear infinite',
         }}
       />
       {text && (
@@ -28,7 +34,7 @@ export default function LoadingSpinner({ text = 'Loading...' }) {
         </span>
       )}
       <style>{`
-        @keyframes spin {
+        @keyframes debSpin {
           to { transform: rotate(360deg); }
         }
       `}</style>
